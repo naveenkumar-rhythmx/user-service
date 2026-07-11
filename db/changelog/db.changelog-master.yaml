@@ -1,0 +1,33 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-user-schema
+      author: platform-team
+      labels: user-service
+      changes:
+        - sqlFile:
+            path: changes/001-create-user-schema.sql
+            relativeToChangelogFile: true
+      rollback:
+        - sql: DROP SCHEMA IF EXISTS user_schema CASCADE;
+
+  - changeSet:
+      id: 002-create-users-table
+      author: platform-team
+      labels: user-service
+      changes:
+        - sqlFile:
+            path: changes/002-create-users-table.sql
+            relativeToChangelogFile: true
+      rollback:
+        - sql: DROP TABLE IF EXISTS user_schema.users;
+
+  - changeSet:
+      id: 003-create-profiles-table
+      author: platform-team
+      labels: user-service
+      changes:
+        - sqlFile:
+            path: changes/003-create-profiles-table.sql
+            relativeToChangelogFile: true
+      rollback:
+        - sql: DROP TABLE IF EXISTS user_schema.profiles;

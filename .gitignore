@@ -1,0 +1,4 @@
+.DS_Store
+migration-preview.sql
+*.local.properties
+.env

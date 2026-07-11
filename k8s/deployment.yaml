@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+  namespace: enterprise-demo
+  labels:
+    app: user-service
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: user-service
+  template:
+    metadata:
+      labels:
+        app: user-service
+    spec:
+      containers:
+        - name: app
+          image: nginx:alpine
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: html
+              mountPath: /usr/share/nginx/html
+      volumes:
+        - name: html
+          configMap:
+            name: user-service-app
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: user-service-app
+  namespace: enterprise-demo
+data:
+  index.html: |
+    <!DOCTYPE html>
+    <html>
+    <head><title>User Service</title></head>
+    <body style="font-family:sans-serif;padding:2rem">
+      <h1>👤 User Service</h1>
+      <p>Schema: <code>user_schema</code></p>
+      <p>Tables: users, profiles</p>
+      <p>Migrations: managed by Liquibase (GitHub source of truth)</p>
+    </body>
+    </html>
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service
+  namespace: enterprise-demo
+spec:
+  type: NodePort
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30081
+  selector:
+    app: user-service

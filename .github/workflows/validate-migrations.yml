@@ -1,0 +1,78 @@
+# Template: copy to each microservice GitHub repo
+# Path: .github/workflows/validate-migrations.yml
+
+name: Validate Database Migrations
+
+on:
+  pull_request:
+    paths:
+      - 'db/changelog/**'
+      - 'liquibase.properties'
+  push:
+    branches: [main]
+    paths:
+      - 'db/changelog/**'
+
+jobs:
+  validate-migrations:
+    name: Liquibase Migration Validation
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: appuser
+          POSTGRES_PASSWORD: testpassword
+          POSTGRES_DB: enterprise_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Liquibase
+        uses: liquibase/setup-liquibase@v1
+        with:
+          version: '4.29.0'
+
+      - name: Dry-run SQL generation (review in PR)
+        run: |
+          liquibase \
+            --defaults-file=liquibase.properties \
+            --url=jdbc:postgresql://localhost:5432/enterprise_db \
+            --username=appuser \
+            --password=testpassword \
+            updateSQL > migration-preview.sql
+          echo "=== Migration SQL Preview ==="
+          cat migration-preview.sql
+
+      - name: Apply migrations to test database
+        run: |
+          liquibase \
+            --defaults-file=liquibase.properties \
+            --url=jdbc:postgresql://localhost:5432/enterprise_db \
+            --username=appuser \
+            --password=testpassword \
+            update
+
+      - name: Verify changelog status
+        run: |
+          liquibase \
+            --defaults-file=liquibase.properties \
+            --url=jdbc:postgresql://localhost:5432/enterprise_db \
+            --username=appuser \
+            --password=testpassword \
+            status --verbose
+
+      - name: Upload migration preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: migration-preview-sql
+          path: migration-preview.sql
